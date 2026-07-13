@@ -95,6 +95,9 @@ lb config noauto \
   --bootloaders grub-efi,grub-pc \
   --mirror-bootstrap "${MIRROR_BOOTSTRAP}" \
   --mirror-binary "${MIRROR_BINARY}" \
+  --security true \
+  --mirror-chroot-security "${MIRROR_SECURITY}" \
+  --mirror-binary-security "${MIRROR_SECURITY}" \
   --iso-volume "${ISO_VOLUME_ID}" \
   --iso-application "${DISTRO_NAME}" \
   --bootappend-live "boot=live components quiet splash"

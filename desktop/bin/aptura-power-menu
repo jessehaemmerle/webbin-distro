@@ -2,15 +2,26 @@
 # Aptura Shell power menu via wofi. Lock / logout / suspend / reboot / shutdown.
 set -eu
 
+# wofi exits non-zero when the menu is dismissed (Esc); treat that as "do
+# nothing" instead of dying with an error under set -e.
 choice="$(printf '%s\n' \
   " Lock" \
   " Logout" \
   " Suspend" \
   " Reboot" \
-  " Shutdown" | wofi --dmenu --prompt "Power" --width 280 --height 240)"
+  " Shutdown" | wofi --dmenu --prompt "Power" --width 280 --height 240)" || exit 0
+[ -n "${choice}" ] || exit 0
+
+lock() {
+  if command -v swaylock >/dev/null 2>&1; then
+    swaylock -f
+  else
+    notify-send -u critical "Aptura" "swaylock is not installed; cannot lock." 2>/dev/null || true
+  fi
+}
 
 case "${choice}" in
-  *Lock)     swaylock -f ;;
+  *Lock)     lock ;;
   *Logout)   labwc --exit 2>/dev/null || pkill -TERM labwc ;;
   *Suspend)  systemctl suspend ;;
   *Reboot)   systemctl reboot ;;

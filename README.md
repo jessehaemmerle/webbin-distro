@@ -69,6 +69,10 @@ dist/aptura-os-0.1.0-aurora-amd64.iso
 dist/aptura-os-0.1.0-aurora-amd64.iso.sha256
 ```
 
+Useful flags: `./build.sh --no-kernel` skips the custom kernel for one run
+(faster iteration on packages/ISO), `./build.sh --help` lists all options.
+Every run also writes a full log to `build/logs/build-<timestamp>.log`.
+
 On a non-Linux host you can still run the OS-independent steps:
 
 ```bash
@@ -79,6 +83,13 @@ On a non-Linux host you can still run the OS-independent steps:
 ./tests/package-test.sh
 ./tests/shellcheck.sh
 ```
+
+## Continuous integration
+
+Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
+shellcheck, repository validation, smoke and package-metadata tests, plus a
+real `.deb` build whose local APT repository is verified with `apt-get update`
+and uploaded as a build artifact.
 
 ## Test in a VM
 

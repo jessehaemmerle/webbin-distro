@@ -36,16 +36,29 @@ if command -v dpkg-scanpackages >/dev/null 2>&1; then
   ( cd "${REPO_DIR}" && dpkg-scanpackages -m pool/main /dev/null > "${DISTS}/Packages" )
   gzip -kf "${DISTS}/Packages"
 
-  # Minimal Release file (signed later by sign-repo.sh when enabled).
-  cat > "${REPO_DIR}/dists/${BASE_SUITE}/Release" <<EOF
+  # Release file with checksums (signed later by sign-repo.sh when enabled).
+  # APT refuses index files that are not listed in the Release file, so the
+  # SHA256 section is required even for a [trusted=yes] local repository.
+  SUITE_DIR="${REPO_DIR}/dists/${BASE_SUITE}"
+  RELEASE="${SUITE_DIR}/Release"
+  cat > "${RELEASE}" <<EOF
 Origin: ${APTURA_REPO_ORIGIN}
 Label: ${APTURA_REPO_LABEL}
 Suite: ${BASE_SUITE}
 Codename: ${BASE_SUITE}
 Architectures: ${ARCH}
 Components: main
+Date: $(date -Ru)
 Description: Aptura OS local package repository
 EOF
+  echo "SHA256:" >> "${RELEASE}"
+  ( cd "${SUITE_DIR}" && \
+    find . -type f ! -name 'Release' ! -name 'Release.gpg' ! -name 'InRelease' \
+      -printf '%P\n' | LC_ALL=C sort | \
+    while IFS= read -r f; do
+      printf ' %s %16d %s\n' \
+        "$(sha256sum "${f}" | cut -d' ' -f1)" "$(stat -c %s "${f}")" "${f}"
+    done >> "${RELEASE}" )
   log "Local repo ready at ${REPO_DIR}"
 else
   warn "dpkg-scanpackages not available; skipping index generation (need Linux)."

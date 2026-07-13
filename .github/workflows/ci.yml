@@ -1,0 +1,75 @@
+# Aptura OS CI: lint + structural tests on every push/PR, plus a real
+# .deb package build with the local APT repository as an artifact.
+# The full ISO/kernel build is too heavy for CI and stays a local step.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Lint, validate & smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
+
+      - name: Shellcheck all scripts
+        run: ./tests/shellcheck.sh
+
+      - name: Render branding
+        run: ./scripts/render-branding.sh
+
+      - name: Validate repository structure
+        run: ./scripts/validate.sh
+
+      - name: Smoke test
+        run: ./tests/smoke-test.sh
+
+      - name: Package metadata test
+        run: ./tests/package-test.sh
+
+  packages:
+    name: Build .deb packages & local repo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packaging toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dpkg-dev debhelper lintian
+
+      - name: Render branding
+        run: ./scripts/render-branding.sh
+
+      - name: Build Aptura packages
+        run: ./scripts/build-packages.sh
+
+      - name: Assemble local APT repository
+        run: ./scripts/create-local-repo.sh
+
+      - name: Verify APT accepts the local repository
+        run: |
+          . config/distro.env
+          echo "deb [trusted=yes] file:${GITHUB_WORKSPACE}/build/localrepo ${BASE_SUITE} main" \
+            | sudo tee /etc/apt/sources.list.d/aptura-local.list
+          sudo apt-get update
+          apt-cache policy aptura-meta | grep -q 'Candidate: [0-9]' \
+            || { echo "aptura-meta not resolvable from local repo"; exit 1; }
+
+      - name: Lintian report (informational)
+        run: ./tests/package-test.sh
+
+      - name: Upload built packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: aptura-packages
+          path: build/packages/*.deb
+          if-no-files-found: error

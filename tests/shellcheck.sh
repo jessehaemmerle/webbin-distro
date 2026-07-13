@@ -13,12 +13,15 @@ if ! command -v shellcheck >/dev/null 2>&1; then
   exit 0
 fi
 
-mapfile -t files < <(find "${REPO_ROOT}" \
-  -path "${REPO_ROOT}/build" -prune -o \
-  -name '*.sh' -print)
-# Include extensionless hook/bin scripts with a shebang.
-while IFS= read -r f; do files+=("$f"); done < <(
-  grep -rlE '^#!/.*(bash|sh)' "${REPO_ROOT}/desktop/bin" "${REPO_ROOT}/hooks" 2>/dev/null || true)
+mapfile -t files < <(
+  {
+    find "${REPO_ROOT}" \
+      \( -path "${REPO_ROOT}/build" -o -path "${REPO_ROOT}/dist" -o -path "${REPO_ROOT}/.git" \) -prune -o \
+      -type f -name '*.sh' -print
+    # Include extensionless hook/bin scripts with a shebang.
+    grep -rlE '^#!/.*(bash|sh)' "${REPO_ROOT}/desktop/bin" "${REPO_ROOT}/hooks" 2>/dev/null || true
+  } | sort -u
+)
 
 log "Running shellcheck on ${#files[@]} files"
 # -x: follow sourced files; treat unreachable severity sensibly.

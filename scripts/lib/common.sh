@@ -16,17 +16,17 @@ load_distro_env() {
   [ -f "${cfg}" ] || die "missing ${cfg}"
   # shellcheck source=/dev/null
   . "${cfg}"
-  [ -f "${APTURA_REPO_ROOT}/config/distro.local.env" ] && \
-    # shellcheck source=/dev/null
-    . "${APTURA_REPO_ROOT}/config/distro.local.env"
 
-  local brand="${APTURA_REPO_ROOT}/config/branding.conf"
-  [ -f "${brand}" ] && \
-    # shellcheck source=/dev/null
-    . "${brand}"
-  [ -f "${APTURA_REPO_ROOT}/config/branding.local.env" ] && \
-    # shellcheck source=/dev/null
-    . "${APTURA_REPO_ROOT}/config/branding.local.env"
+  local extra
+  for extra in \
+    "${APTURA_REPO_ROOT}/config/distro.local.env" \
+    "${APTURA_REPO_ROOT}/config/branding.conf" \
+    "${APTURA_REPO_ROOT}/config/branding.local.env"; do
+    if [ -f "${extra}" ]; then
+      # shellcheck source=/dev/null
+      . "${extra}"
+    fi
+  done
 
   export REPO_ROOT="${APTURA_REPO_ROOT}"
 }

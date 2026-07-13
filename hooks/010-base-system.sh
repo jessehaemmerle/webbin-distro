@@ -18,10 +18,11 @@ DEFAULT_KEYBOARD_VARIANT="${DEFAULT_KEYBOARD_VARIANT:-nodeadkeys}"
 DEFAULT_KEYBOARD_MODEL="${DEFAULT_KEYBOARD_MODEL:-pc105}"
 DEFAULT_TIMEZONE="${DEFAULT_TIMEZONE:-Europe/Vienna}"
 
-{
-  echo "${DEFAULT_LOCALE} UTF-8"
-  echo "${SECONDARY_LOCALE} UTF-8"
-} >> /etc/locale.gen
+# Append each locale only once so rerunning the hook stays idempotent.
+for loc in "${DEFAULT_LOCALE}" "${SECONDARY_LOCALE}"; do
+  grep -qxF "${loc} UTF-8" /etc/locale.gen 2>/dev/null || \
+    echo "${loc} UTF-8" >> /etc/locale.gen
+done
 locale-gen || true
 update-locale "LANG=${DEFAULT_LOCALE}" "LANGUAGE=${DEFAULT_LANGUAGE}" || true
 

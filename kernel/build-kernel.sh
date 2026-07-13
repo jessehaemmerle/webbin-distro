@@ -48,6 +48,27 @@ if [ ! -f "${WORK_DIR}/${TARBALL}" ]; then
   curl -fL --retry 3 -o "${WORK_DIR}/${TARBALL}" "${URL}"
 fi
 
+# Verify the tarball against the official kernel.org checksum list. A failed
+# download of the list is only a warning (offline rebuilds keep working); a
+# checksum mismatch is fatal and removes the corrupt tarball.
+SUMS_URL="${KERNEL_SOURCE_BASE}/${SERIES_DIR}/sha256sums.asc"
+SUMS_FILE="${WORK_DIR}/sha256sums.asc"
+if curl -fsSL --retry 3 -o "${SUMS_FILE}" "${SUMS_URL}"; then
+  expected="$(awk -v t="${TARBALL}" '$2 == t { print $1; exit }' "${SUMS_FILE}")"
+  if [ -n "${expected}" ]; then
+    actual="$(sha256sum "${WORK_DIR}/${TARBALL}" | cut -d' ' -f1)"
+    if [ "${expected}" != "${actual}" ]; then
+      rm -f "${WORK_DIR}/${TARBALL}"
+      die "checksum mismatch for ${TARBALL} (expected ${expected}, got ${actual}); corrupt download removed, please rerun."
+    fi
+    log "Tarball checksum verified (sha256: ${actual})"
+  else
+    warn "no entry for ${TARBALL} in sha256sums.asc; skipping verification."
+  fi
+else
+  warn "could not fetch ${SUMS_URL}; skipping tarball verification."
+fi
+
 if [ ! -d "${SRC_DIR}" ]; then
   log "Extracting ${TARBALL}"
   tar -C "${WORK_DIR}" -xf "${WORK_DIR}/${TARBALL}"
